@@ -37,6 +37,8 @@ class Verdict:
 
 def _sanity_checks(plan: AnalysisPlan, result: ExecutionResult) -> List[str]:
     issues: List[str] = []
+    if not result.ok:
+        return [f"Execution failed: {result.error}"]
     if result.kind == "table" and result.row_count == 0:
         issues.append("The analysis returned no rows — the filters may be too narrow or mismatched.")
     if result.kind == "scalar" and result.scalar is None:

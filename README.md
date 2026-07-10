@@ -49,7 +49,7 @@ On upload, each file is cleaned (types inferred, currency/thousands separators s
 The one probabilistic step. It reads the *schema* (what the data is), the *intent* (what the user wants), and the *conversation context* (what a follow-up like "break it down by category" refers to), and emits pandas. It sees the data's **shape, never its rows**.
 
 **3. Executor** (`core/executor.py`)
-Runs the generated pandas in a restricted sandbox. This is why answers are exact — the figure is produced by running real code on real data.
+Runs the generated pandas in a restricted sandbox. This is why answers are exact — the figure is produced by running real code on real data. If the code errors, the system **feeds the error back to the planner and repairs it once** before giving up, so a first-attempt mistake (a bad join, a stray typo) self-corrects instead of failing.
 
 **4. Verifier** (`core/verifier.py`)
 Correctness is split into two stages. The *number* is deterministic — correct by construction — so verification does **not** re-check arithmetic (an LLM cannot verify a figure by inspection; that would be theatre). It guards the two places error can actually enter:

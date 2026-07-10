@@ -14,6 +14,7 @@ RestrictedPython. That trade-off is called out in the README.
 from __future__ import annotations
 
 import re
+import textwrap
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -90,7 +91,21 @@ def _normalise_result(result: Any) -> ExecutionResult:
                            grounding_text=str(val))
 
 
+def _normalise_code(code: str) -> str:
+    """Make model-generated code parseable.
+
+    Open models often emit an unindented leading comment followed by uniformly
+    *indented* code — which `textwrap.dedent` can't fix (the comment at column 0
+    makes the common indent zero). Dropping full-line comments and blank lines
+    first, then dedenting, leaves clean top-level statements.
+    """
+    lines = [ln for ln in code.splitlines()
+             if ln.strip() and not ln.lstrip().startswith("#")]
+    return textwrap.dedent("\n".join(lines)).strip()
+
+
 def execute(pandas_code: str, frames: Dict[str, pd.DataFrame]) -> ExecutionResult:
+    pandas_code = _normalise_code(pandas_code)
     if _DENY.search(pandas_code):
         return ExecutionResult(ok=False, error="Rejected: expression contains a disallowed operation.")
 

@@ -70,6 +70,10 @@ EXECUTION CONTRACT — your code runs in a sandbox where:
     scalar for a single number. For a chart, shape `result` as tidy rows (e.g. a
     DataFrame with the x column and one or more y columns).
   - no imports, no file/network/OS access — only pandas/numpy on the given data.
+  - write VALID Python. Do NOT split a method chain across lines with leading
+    dots; either keep it on one line, wrap the whole chain in parentheses, or use
+    intermediate variables (step1 = ...; result = ...). Prefer clear steps.
+  - to combine files, merge on the keys given in the RELATIONSHIPS section.
 
 Decide the response type:
   - "text"  : a single number or a short factual answer.
@@ -90,13 +94,19 @@ If no chart applies, set "chart" to {} and response_type to "text"."""
 
 
 def plan(question: str, profiles: Dict[str, DatasetProfile], joins: List[JoinEdge],
-         conversation_context: str) -> AnalysisPlan:
+         conversation_context: str, prior_code: str = "", prior_error: str = "") -> AnalysisPlan:
     schema = describe_schema(profiles, joins)
     user = (
         f"SCHEMA:\n{schema}\n\n"
         f"CONVERSATION SO FAR (for resolving follow-ups like 'it' / 'that'):\n{conversation_context}\n\n"
         f"QUESTION: {question}"
     )
+    if prior_error:
+        user += (
+            f"\n\nYOUR PREVIOUS ATTEMPT FAILED — fix it.\n"
+            f"Failed code:\n{prior_code}\n\nError: {prior_error}\n"
+            f"Return a corrected plan."
+        )
     raw = llm.complete_json(_SYSTEM, user)
 
     response_type = str(raw.get("response_type", "text")).lower()

@@ -68,6 +68,17 @@ def answer(session: Session, question: str) -> QueryResponse:
     # 2. Execute deterministically.
     result = execute(plan.pandas_code, session.frames)
 
+    # 2b. One self-correcting repair on a fresh (non-cached) plan: if the
+    #     generated code errored, feed the error back to the planner and retry
+    #     once before giving up.
+    if not result.ok and not plan.from_cache:
+        plan = planner.plan(
+            question=question, profiles=session.profiles, joins=session.joins,
+            conversation_context=session.conversation.context_for_planner(),
+            prior_code=plan.pandas_code, prior_error=result.error or "",
+        )
+        result = execute(plan.pandas_code, session.frames)
+
     # 3. Verify (sanity always; intent-drone conditionally).
     verdict = verifier.verify(question, plan, result)
 

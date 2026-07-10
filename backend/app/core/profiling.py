@@ -32,7 +32,7 @@ ROLE_TEXT = "text"
 _MEASURE_HINT = re.compile(
     r"revenue|sales|amount|price|cost|total|qty|quantity|count|profit|spend|value|"
     r"target|units|rate|score|balance|budget", re.I)
-_ID_HINT = re.compile(r"(^|_)id$|_id$|code$|uuid|key$|number$", re.I)
+_ID_HINT = re.compile(r"(^|_)id$|_id$|code$|uuid|key$", re.I)
 
 
 @dataclass
@@ -132,12 +132,21 @@ def profile_dataframe(name: str, df: pd.DataFrame, cleaning_notes: List[str]) ->
     return DatasetProfile(name=name, rows=len(df), columns=columns, cleaning_notes=cleaning_notes)
 
 
+_MAX_JOIN_EDGES = 25
+_CATEGORY_JOIN_MAX_CARD = 30   # a shared dimension (region) not an attribute (address)
+
+
 def build_join_graph(profiles: Dict[str, DatasetProfile],
                      frames: Dict[str, pd.DataFrame]) -> List[JoinEdge]:
     """
-    Discover how the files relate. A candidate join is a pair of columns that
-    (a) are keys/categories, and (b) share values. This is what enables
-    cross-file questions ("compare sales across regions from two CSVs").
+    Discover how the files relate — foreign-key style relationships.
+
+    A join is emitted only when the columns follow the FK convention: their
+    *names match* and their *values overlap*. Requiring the name match is what
+    keeps sequential-integer IDs from different entities (customer_id vs
+    order_item_id) from being falsely linked just because their numeric ranges
+    overlap. Category↔category joins are restricted to low-cardinality shared
+    dimensions (a `region`), not high-cardinality attributes (an `address`).
     """
     edges: List[JoinEdge] = []
     files = list(profiles.keys())
@@ -150,25 +159,27 @@ def build_join_graph(profiles: Dict[str, DatasetProfile],
                 for rc in profiles[rf].columns:
                     if rc.semantic_role not in (ROLE_ID, ROLE_CATEGORY):
                         continue
-                    conf = _join_confidence(lc, rc, frames[lf][lc.name], frames[rf][rc.name])
-                    if conf >= 0.3:
-                        edges.append(JoinEdge(lf, lc.name, rf, rc.name, round(conf, 2)))
+                    if lc.name.lower() != rc.name.lower():
+                        continue  # FK convention: matching key names
+                    if lc.semantic_role == ROLE_CATEGORY and rc.semantic_role == ROLE_CATEGORY:
+                        if lc.cardinality > _CATEGORY_JOIN_MAX_CARD or rc.cardinality > _CATEGORY_JOIN_MAX_CARD:
+                            continue  # a shared dimension, not a coincidental attribute
+                    overlap = _value_overlap(frames[lf][lc.name], frames[rf][rc.name])
+                    if overlap >= 0.5:
+                        edges.append(JoinEdge(lf, lc.name, rf, rc.name, round(overlap, 2)))
     edges.sort(key=lambda e: e.confidence, reverse=True)
-    return edges
+    return edges[:_MAX_JOIN_EDGES]
 
 
-def _join_confidence(lc: ColumnProfile, rc: ColumnProfile,
-                     ls: pd.Series, rs: pd.Series) -> float:
-    name_match = 1.0 if lc.name.lower() == rc.name.lower() else 0.0
+def _value_overlap(ls: pd.Series, rs: pd.Series) -> float:
     try:
         lvals = set(ls.dropna().astype(str).unique())
         rvals = set(rs.dropna().astype(str).unique())
     except Exception:
-        return name_match * 0.4
+        return 0.0
     if not lvals or not rvals:
-        return name_match * 0.4
-    overlap = len(lvals & rvals) / min(len(lvals), len(rvals))
-    return round(min(1.0, 0.5 * name_match + 0.7 * overlap), 3)
+        return 0.0
+    return len(lvals & rvals) / min(len(lvals), len(rvals))
 
 
 def structural_schema_hash(profiles: Dict[str, DatasetProfile]) -> str:
