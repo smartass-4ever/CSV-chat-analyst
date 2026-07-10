@@ -1,0 +1,25 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# ── Node / Next ──
+node_modules/
+.next/
+out/
+npm-debug.log*
+
+# ── Secrets & env (keep the .example files) ──
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
+
+# ── OS / editor ──
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
