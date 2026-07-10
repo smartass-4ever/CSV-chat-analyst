@@ -14,13 +14,23 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # ── LLM ────────────────────────────────────────────────────────────────
-    # Provider is abstracted; Anthropic (Claude) is the default engine.
+    # Provider is abstracted. Supported: "anthropic" (Claude) or "xai"/"openai"
+    # (any OpenAI-compatible endpoint — xAI Grok, OpenAI, etc.).
     llm_provider: str = "anthropic"
-    # Model is configurable. Default is a current, capable Claude model.
+    # Model is configurable — set to match the provider (e.g. "claude-opus-4-8"
+    # for anthropic, "grok-3" / "grok-4" for xai).
     llm_model: str = "claude-opus-4-8"
+
+    # Anthropic
     anthropic_api_key: str = ""
-    # Cheaper/faster model used for the *conditional* verification pass.
-    verifier_model: str = "claude-haiku-4-5"
+
+    # OpenAI-compatible (xAI Grok / OpenAI). base_url defaults to xAI.
+    openai_api_key: str = ""
+    openai_base_url: str = "https://api.x.ai/v1"
+
+    # Model used for the *conditional* verification pass. Empty = reuse llm_model
+    # (so it always matches the active provider).
+    verifier_model: str = ""
 
     # ── Data handling ──────────────────────────────────────────────────────
     max_upload_mb: int = 50

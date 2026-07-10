@@ -67,7 +67,7 @@ def _llm_intent_check(question: str, plan: AnalysisPlan) -> List[str]:
     )
     user = f"QUESTION: {question}\n\nINTENT CLAIMED: {plan.intent_summary}\n\nCODE:\n{plan.pandas_code}"
     try:
-        out = llm.complete_json(system, user, model=settings.verifier_model, max_tokens=300)
+        out = llm.complete_json(system, user, model=settings.verifier_model or settings.llm_model, max_tokens=300)
     except LLMError:
         return []  # never let a verifier failure block a valid answer
     if not out.get("aligned", True):

@@ -4,5 +4,6 @@ pandas==2.2.3
 numpy==2.2.1
 python-multipart==0.0.20
 anthropic==0.69.0
+openai==1.109.1
 pydantic==2.10.4
 pydantic-settings==2.7.1
