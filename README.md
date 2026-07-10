@@ -166,3 +166,12 @@ Executing model-generated code is a genuine risk and I've treated it as one. Gen
 ## What I deliberately scoped out
 
 The retrieval philosophy here — *resolve by structure and intent first, treat embeddings as a bounded secondary signal, never RAG the data* — and the execution-plan cache are adapted from a larger memory system I've built (a stratified, intent-weighted retrieval engine). That full system was **the wrong tool for this scope**: a knowledge-graph or multi-layer cognitive memory over tabular data would add complexity without serving the task, because structured data is already computable. So I implemented a **right-sized** version: a semantic schema profile with a small join graph, a two-layer conversation memory, and a schema-shape + intent plan cache. Knowing what *not* to build is part of the design.
+
+---
+
+## License
+
+© 2026 Mahika Jadhav. All rights reserved. This code is shared for **evaluation
+purposes only** — see [`LICENSE`](./LICENSE). It may be viewed and run to assess
+the author's work, but not used, copied, modified, redeployed, or offered as a
+service without written permission.
